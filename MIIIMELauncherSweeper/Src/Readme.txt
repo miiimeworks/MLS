@@ -16,11 +16,17 @@ MIIIMELauncherSweeper is a forensic cleanup utility for the MIIIME Hybrid Launch
    - Scan Roots :
      %AppData%, %LocalAppData%, %AppData%\..\LocalLow, %UserProfile%
      Scans for *_bakk folders left by AppDat and Usr injection.
+     AppData roots are searched down to 8 levels (nested _bakk such as Local\Temp\App_bakk),
+     %UserProfile% for direct children only.
    - Junction Check : 
      If the original path of a _bakk pair has the L (Reparse Point)
      attribute, it is flagged as a stranded Junction.
    - Temp Sessions : 
      Enumerates %TEMP%\MIIIME_* directories from previous sessions.
+   - Snapshots :
+     Detects %TEMP%\MIIIMESnap_* (SharedClean host-value snapshots left by a crash).
+     Registry values that match the snapshot patterns but are not in its host list
+     are shown as leftover candidates (SNAPVAL). Check the list before cleaning.
    - False-Positive Guard :
      Only directory-type entries are processed.
      Plain files matching the suffix are excluded.
@@ -29,10 +35,15 @@ MIIIMELauncherSweeper is a forensic cleanup utility for the MIIIME Hybrid Launch
    - 스캔 범위 : 
      %AppData%, %LocalAppData%, %AppData%\..\LocalLow, %UserProfile%
      AppDat 및 Usr 주입이 남긴 *_bakk 폴더 탐색.
+     AppData 루트는 8단계까지 (Local\Temp\App_bakk 같은 중첩 _bakk 포함), %UserProfile% 은 직계 폴더만.
    - Junction 확인 : 
      _bakk 쌍의 원본 경로에 L (Reparse Point) 속성이 있으면 잔류 Junction으로 표시.
    - 임시 세션 : 
      이전 세션의 %TEMP%\MIIIME_* 폴더를 열거.
+   - 스냅샷 : 
+     %TEMP%\MIIIMESnap_* (크래시로 남은 SharedClean 호스트 값 스냅샷) 탐지.
+     패턴과 일치하지만 스냅샷의 호스트 목록에 없는 레지스트리 값을 잔재 후보 (SNAPVAL) 로 표시.
+     소유자 정보가 없으므로 정리 전에 목록을 확인할 것.
    - 오탐 방지 : 
      폴더 유형 항목만 처리함. 
      접미사가 일치하더라도 일반 파일은 제외.
@@ -45,12 +56,20 @@ MIIIMELauncherSweeper is a forensic cleanup utility for the MIIIME Hybrid Launch
    Step 2 [BAKK] : Restore to original path if absent; delete if original already exists
    Step 3 [TEMP] : Delete entire MIIIME_* session directory
    Step 4 [REGBAKK] : Delete orphaned *.reg.bakk files (if not removed in step 3)
+   Step 5 [SNAPVAL] : Delete leftover registry value candidates (GUI mode only; never in --auto)
+   Step 6 [SNAP] : Delete the snapshot folder (kept in --auto if candidates remain)
 
 3. Launcher Conflict Prevention
-   If a _M.exe process is detected at startup, the entire MIIIME_* temp folder scan is skipped.
+   If a _M.exe process is detected at startup, MIIIME_* temp folders are judged per session:
+   a folder with RegBakk\Session.lst is excluded if its session is alive and included if dead.
+   A folder without Session.lst is excluded, and the snapshot scan is skipped.
    The _bakk scan continues regardless, as those artifacts are safe to process.
+   If Session.lst remains with *.reg.bakk, a warning is shown (cleaning makes the host originals unrecoverable).
 
-   런처(_M.exe) 프로세스가 감지되면 MIIIME_* 임시 폴더 스캔 전체를 건너뜁니다.
+   런처(_M.exe) 프로세스가 감지되면 MIIIME_* 임시 폴더를 세션별로 판정합니다.
+   RegBakk\Session.lst 가 있는 폴더는 세션이 살아 있으면 제외, 죽었으면 포함합니다.
+   Session.lst 가 없는 폴더는 제외하고, 스냅샷 스캔은 건너뜁니다.
+   Session.lst 와 *.reg.bakk 가 남아 있으면 경고를 표시합니다 (정리하면 호스트 원본 값을 복구할 수 없음).
    _bakk 스캔은 런처 실행 여부와 관계없이 안전하므로 계속 진행됩니다.
 
 4. Operation Modes
@@ -109,4 +128,4 @@ This is a private project. No technical support is provided.
 Developer	: MIIIME 
 Website		: https://www.miiime.com 
 GitHub		: @miiimeworks 
-Update		: 2026.03.15
+Update		: 2026.11.06

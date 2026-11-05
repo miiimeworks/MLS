@@ -28,21 +28,23 @@ This tool is a forensic cleanup utility for the MIIIME Hybrid Launcher.
 
 ### Scan
 
-The utility first checks if the launcher is running; if active, it skips scanning the temporary folder.  
-(This is because it is impossible to externally distinguish between active sessions and residual traces.)
+The utility first checks if the launcher is running. Sessions that cannot be confirmed as ended are excluded from the temporary folder scan, and the snapshot scan is skipped.  
+(This is because it is impossible to externally distinguish between active sessions and residual traces without a session manifest.)
 
-런처가 실행 중인지 먼저 확인하고, 실행 중이면 임시 폴더 스캔을 건너뜀.  
-(활성 세션과 잔류물을 외부에서 구분하는 것이 불가능하기 때문).
+런처가 실행 중인지 먼저 확인함. 종료 여부를 확인할 수 없는 세션은 임시 폴더 스캔에서 제외하고, 스냅샷 스캔은 건너뜀.  
+(세션 매니페스트가 없으면 활성 세션과 잔류물을 외부에서 구분할 수 없기 때문).
 
-Four types of artifacts are detected.  
-4종의 아티팩트를 탐지.
+Six types of artifacts are detected.  
+6종의 아티팩트를 탐지.
 
 | Type       | Description                                                   | Scan Root                                                    |
 | ---------- | ------------------------------------------------------------- | ------------------------------------------------------------ |
-| `JUNCTION` | Residual NTFS junction points with a corresponding _bakk pair | `%AppData%`, `%LocalAppData%`, `%LocalLow%`, `%UserProfile%` |
-| `BAKK`     | `*_bakk` *_bakk backup folders                                | Same                                                         |
+| `JUNCTION` | Residual NTFS junction points with a corresponding _bakk pair | `%AppData%`, `%LocalAppData%`, `%LocalLow%` (up to 8 levels), `%UserProfile%` (direct children only) |
+| `BAKK`     | `*_bakk` *_bakk backup folders (including nested ones, e.g. `Local\Temp\App_bakk`) | Same                                    |
 | `TEMP`     | `MIIIME_*` temporary session folders                          | `%TEMP%`                                                     |
 | `REGBAKK`  | `*.reg.bakk` registry snapshot files                          | `%TEMP%\MIIIME_*\RegBakk\`                                   |
+| `SNAP`     | `MIIIMESnap_*` host-value snapshot folders left by a crash    | `%TEMP%`                                                     |
+| `SNAPVAL`  | Leftover registry value candidates (not in the snapshot)      | Registry areas listed in the snapshot (`HKCU\SOFTWARE`)       |
 
 ### Cleanup
 
@@ -50,7 +52,7 @@ Detected artifacts are processed in the following order.
 탐지된 아티팩트를 다음 순서로 처리.
 
 ```
-1. JUNCTION  →  2. BAKK  →  3. TEMP  →  4. REGBAKK
+1. JUNCTION  →  2. BAKK  →  3. TEMP  →  4. REGBAKK  →  5. SNAPVAL  →  6. SNAP
 ```
 
 Junction points are removed using the kernel32.dll RemoveDirectoryW native API,  
@@ -70,7 +72,7 @@ Three execution modes are supported.
 | ------------- | ------------------------------------------------------------------------------- |
 | Default (GUI) | Displays detection results in a ListView and cleans up after user confirmation. |
 | `--scan-only` | Read-only scan that displays detection results without performing cleanup.      |
-| `--auto`      | Automatic cleanup without GUI (for schedulers or script integration).           |
+| `--auto`      | Automatic cleanup without GUI (for schedulers or script integration). `SNAPVAL` items are not deleted and `SNAP` folders with leftover candidates are kept. |
 
 ---
 
@@ -116,12 +118,14 @@ MIIIMELauncherSweeper.exe [Options]
 ### Launcher Running Check
 
 - The utility checks for running launchers in the process list using the LauncherSuffixes + .exe pattern.  
-- If a launcher is running, the entire TEMP scan is skipped.
+- A temporary session folder with `RegBakk\Session.lst` is judged per session: excluded if alive, included if dead, even while a launcher is running.  
+- A folder without `Session.lst` is excluded while a launcher is running. The snapshot (`SNAP` / `SNAPVAL`) scan is skipped entirely.
 
 **[런처 실행 중 처리]**  
 
 - 프로세스 목록에서 `LauncherSuffixes` + `.exe` 패턴으로 런처 실행 여부를 확인.  
-- 런처가 실행 중이면 **TEMP 스캔 전체를 건너뜀.**
+- `RegBakk\Session.lst` 가 있는 임시 세션 폴더는 세션별로 판정: 살아 있으면 제외, 죽었으면 런처가 실행 중이어도 포함.  
+- `Session.lst` 가 없는 폴더는 런처 실행 중이면 제외. 스냅샷 (`SNAP` / `SNAPVAL`) 스캔은 **전체를 건너뜀.**
 
 ### JUNCTION Detection
 
@@ -133,15 +137,41 @@ MIIIMELauncherSweeper.exe [Options]
 - `_bakk` 폴더와 쌍을 이루는 원본 경로가 NTFS 정션 포인트(`L` 속성)인 경우 `JUNCTION` 유형으로 탐지.  
 - 원본이 없으면 `BAKK`만, 원본이 일반 폴더이면 `Conflict` 정보를 표시.
 
+### Nested _bakk Detection
+
+- Since MHL 2.8.0.10, a `_bakk` folder can be created below the root (e.g. `Local\Temp\ACDSeePro7_bakk`, `Roaming\1\2_bakk`).  
+- The three AppData roots are searched down to 8 levels, `%UserProfile%` only for direct children. Inside `_bakk` folders and junction / symbolic link folders are not searched. The scan can be slow on a PC with many folders.  
+- Empty parent folders created by the launcher (e.g. `Roaming\1`) cannot be known and may remain after restoring.
+
+**[중첩 _bakk 탐지]**  
+
+- MHL 2.8.0.10 부터 `_bakk` 가 루트 아래에도 생김 (예: `Local\Temp\ACDSeePro7_bakk`, `Roaming\1\2_bakk`).  
+- AppData 의 3개 루트는 8단계까지, `%UserProfile%` 은 직계 폴더만 탐색. `_bakk` 폴더 안과 정션 / 심볼릭 링크 폴더 안은 탐색하지 않음. 폴더가 많은 PC 에서는 스캔이 느릴 수 있음.  
+- 런처가 만든 빈 상위 폴더 (예: `Roaming\1`) 는 알 수 없어 복원 후 남을 수 있음.
+
+### SNAP / SNAPVAL Detection
+
+- `%TEMP%\MIIIMESnap_*\SharedSnap.lst` is the host-value snapshot of `[SharedClean]`. MHL deletes it on normal exit, so a dead session's snapshot is a crash remnant.  
+- Registry values whose names match the snapshot patterns but are not in its host list are shown as `SNAPVAL` (leftover candidates). The registry areas are limited to `HKCU\SOFTWARE`.  
+- Shared registry values carry no owner information, so check the list before cleaning. `--auto` mode never deletes them.
+
+**[SNAP / SNAPVAL 탐지]**  
+
+- `%TEMP%\MIIIMESnap_*\SharedSnap.lst` 는 `[SharedClean]` 의 호스트 값 스냅샷. MHL 이 정상 종료 때 지우므로, 세션이 죽은 스냅샷은 크래시 잔재.  
+- 값 이름이 스냅샷의 패턴과 일치하지만 호스트 목록에 없는 레지스트리 값을 `SNAPVAL` (잔재 후보) 로 표시. 레지스트리 영역은 `HKCU\SOFTWARE` 아래로 제한.  
+- 공용 레지스트리 값에는 소유자 정보가 없으므로 정리 전에 목록을 확인할 것. `--auto` 모드는 삭제하지 않음.
+
 ### REGBAKK Detection
 
 - RegBakk\*.reg.bakk files within temporary session folders are detected as individual items.  
-- While they are removed during TEMP cleanup, they are re-processed as independent items if initial cleanup fails.
+- While they are removed during TEMP cleanup, they are re-processed as independent items if initial cleanup fails.  
+- If `Session.lst` remains in that folder, the backup is unrecovered. A warning is shown, because cleaning it makes the original host registry values unrecoverable.
 
 **[REGBAKK 탐지]** 
 
 - 임시 세션 폴더 내의 `RegBakk\*.reg.bakk` 파일을 개별 항목으로 탐지.  
-- TEMP 항목 삭제로 함께 제거되지만, 정리 실패 시 독립 항목으로 재처리.
+- TEMP 항목 삭제로 함께 제거되지만, 정리 실패 시 독립 항목으로 재처리.  
+- 같은 폴더에 `Session.lst` 가 남아 있으면 복구되지 않은 백업. 정리하면 호스트 원본 레지스트리 값을 복구할 수 없으므로 경고를 표시.
 
 ---
 
@@ -190,10 +220,10 @@ This is a **private project**. No technical support is provided.
 **Developer** : MIIIME  
 **Website** : https://www.miiime.com  
 **GitHub** : [@miiimeworks](https://github.com/miiimeworks)  
-**Last Update** : 2026-05-04   
+**Last Update** : 2026-11-06   
 
 <br>
 <img width="64" height="64" alt="002" src="https://github.com/miiimeworks/M4T/blob/main/4bit_Brutal/Logo/Neon/4b_Mium_64_0_G.png?raw=true">  
 <br>
 <br>
-<br>
+<br>
