@@ -201,7 +201,8 @@ MIIIMELauncherSweeper/
 > This Program was created with AutoIt. Some antivirus programs may incorrectly detect it as a virus.  
 > 본 프로그램은 AutoIt으로 제작되었습니다. 일부 백신이 바이러스로 오진 할 수 있습니다. 
 
-**File Checksum (SHA-256) :** `5593ab1baa4180f52b912ee4c6911e1093325124124ff81fad4838822c29c67d`
+**File Checksum (SHA-256) :** `5593ab1baa4180f52b912ee4c6911e1093325124124ff81fad4838822c29c67d`  
+**Archive Password (False-positive prevention) :** `miiime.com`  
 
 ---
 
