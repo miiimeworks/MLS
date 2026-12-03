@@ -10,7 +10,7 @@ MIIIMESweeper · 미메스위퍼<br>
 <img width="559" height="136" alt="001" src="https://github.com/miiimeworks/M4T/blob/main/4bit_Enhanced/Id/Neon/4b_136_1_G.png?raw=true" style="margin-top: 20px; margin-bottom: 20px;">
 <br>
 
-MIIIMEHybridLauncher uses NTFS junction points and creates registry backups and temporary session folders on the host.
+MIIIME Hybrid Launcher uses NTFS junction points and creates registry backups and temporary session folders on the host.
 This tool is a forensic cleanup utility for the MIIIME Hybrid Launcher.  
 
 미메런처는 NTFS 정션 포인트를 사용하며, 레지스트리 백업과 임시 세션 폴더를 호스트에 생성합니다.  
