@@ -182,8 +182,9 @@ MIIIMELauncherSweeper/
   ├─ MIIIMELauncherSweeper.exe      # Executable / 실행 파일
   ├─ MIIIMELauncherSweeper.ini      # Configuration file / 설정 파일
   ├─ MIIIMELauncherSweeper.log      # Log file (Created when active) / 로그 파일
-  └─ Loc/
-      └─ Kr.ini                     # Korean language file (Optional) / 한국어 언어 파일
+  ├─ Loc/
+  │   └─ Kr.ini                     # Korean language file (Optional) / 한국어 언어 파일
+  └─ Set/                           # Original.ini (optional) / 원본 설정 파일 (선택)    
 ```
 
 ---
@@ -227,4 +228,4 @@ This is a **private project**. No technical support is provided.
 <img width="64" height="64" alt="002" src="https://github.com/miiimeworks/M4T/blob/main/4bit_Brutal/Logo/Neon/4b_Mium_64_0_G.png?raw=true">  
 <br>
 <br>
-<br>
+<br>

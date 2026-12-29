@@ -105,12 +105,12 @@ MIIIMELauncherSweeper is a forensic cleanup utility for the MIIIME Hybrid Launch
 3. Directory Structure (상세 폴더 구조) 
 
    MIIIMELauncherSweeper/
-       ├─ MIIIMELauncherSweeper.exe    	# Sweeper Executable / 스위퍼 실행 파일
-       ├─ MIIIMELauncherSweeper.ini    	# Configuration (optional) / 설정 파일 (선택)
-       ├─ MIIIMELauncherSweeper.log    	# Runtime Log / 실행 로그 (활성 시 생성)
-       └─ Loc/
-           └─ Kr.ini                   			# Korean language file (optional) / 한국어 언어 파일 (선택)
-
+    	├─ MIIIMELauncherSweeper.exe    	# Sweeper Executable / 스위퍼 실행 파일
+    	├─ MIIIMELauncherSweeper.ini    	# Configuration (optional) / 설정 파일 (선택)
+ 	├─ MIIIMELauncherSweeper.log    	# Runtime Log / 실행 로그 (활성 시 생성)
+	├─ Loc/
+  	│   └─ Kr.ini                     		# Korean language file (Optional) / 한국어 언어 파일
+  	└─ Set/                           		# Original.ini (optional) / 원본 설정 파일 (선택)  
 ______________________________________________________________________________________________________________________
 
 This program was created with AutoIt. Some antivirus programs may incorrectly detect it as a virus.
